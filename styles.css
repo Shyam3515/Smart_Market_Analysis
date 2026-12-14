@@ -1384,7 +1384,7 @@ footer span {
 #page-advanced select {
   width: 100%;
   box-sizing: border-box;
-  border: 1px solid #e5eaf1;
+  border: 1px solid #eaedf3;
   border-radius: 7px;
   padding: 9px;
   background: #fff;
@@ -1395,7 +1395,7 @@ footer span {
   width: 100%;
   min-height: 100px;
   box-sizing: border-box;
-  border: 1px solid #e5eaf1;
+  border: 1px solid #eaedf3;
   border-radius: 8px;
   padding: 12px;
   font: inherit;
