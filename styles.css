@@ -8,7 +8,6 @@
   --blue: #4c7cf3;
   --blue2: #eaf0ff;
   --green: #19a77a;
-  --green-bg: #e7f7f1;
   --purple: #8b6be8;
   --amber: #e6a23c;
   --white: #fff;
@@ -21,8 +20,9 @@ body {
   margin: 0;
   background: var(--bg);
   color: var(--ink);
-  font-family: "DM Sans", sans-serif;
-  font-size: 14px;
+  font:
+    14px "DM Sans",
+    sans-serif;
 }
 .app-shell {
   min-height: 100vh;
@@ -652,7 +652,9 @@ body {
   display: flex;
   justify-content: space-between;
   align-items: center;
-  margin-bottom: 12px;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin: 12px 0;
 }
 .search-input {
   background: #fff;
@@ -920,7 +922,6 @@ body {
 }
 .analytics-grid {
   grid-template-columns: 1.2fr 1fr;
-  margin-top: 0;
 }
 .bar-chart {
   display: grid;
@@ -1060,6 +1061,7 @@ body {
   color: #526fba;
   font: 700 12px Manrope;
   text-align: center;
+  line-height: 1.6;
 }
 .model-foot {
   display: flex;
@@ -1078,6 +1080,7 @@ body {
   display: flex;
   align-items: end;
   gap: 12px;
+  flex-wrap: wrap;
   margin-bottom: 16px;
 }
 .sim-controls label {
@@ -1085,6 +1088,7 @@ body {
   gap: 7px;
   min-width: 115px;
   margin: 0;
+  flex: 1;
 }
 .sim-controls input {
   padding: 8px;
@@ -1100,7 +1104,6 @@ body {
 }
 .repro-grid {
   grid-template-columns: 1fr 1fr;
-  margin-top: 0;
 }
 .record-list {
   display: grid;
@@ -1128,9 +1131,10 @@ body {
   font-weight: 700;
   margin: 5px 0 9px;
 }
-.repro-grid textarea {
+.repro-grid textarea,
+.panel textarea {
   width: 100%;
-  height: 143px;
+  min-height: 110px;
   resize: vertical;
   border: 1px solid #e7ebf2;
   border-radius: 8px;
@@ -1138,7 +1142,8 @@ body {
   font: 10px/1.6 "DM Sans";
   outline: 0;
 }
-.repro-grid textarea:focus {
+.repro-grid textarea:focus,
+.panel textarea:focus {
   border-color: #9cb2f5;
 }
 .save-status {
@@ -1192,6 +1197,124 @@ footer span {
   padding: 0 5px;
   color: #c4ccd6;
 }
+/* Module 03 */
+.module-note {
+  margin: 0 0 14px;
+  padding: 15px 18px;
+}
+.module-note b {
+  font: 700 12px Manrope;
+}
+.module-note p {
+  font-size: 10px;
+  line-height: 1.6;
+  color: #7d899a;
+  margin: 6px 0 0;
+}
+.prob-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+  align-items: start;
+}
+.prob-card {
+  min-width: 0;
+}
+.prob-card .panel-head {
+  align-items: flex-start;
+}
+.prob-card .panel-head p {
+  max-width: 440px;
+  line-height: 1.5;
+}
+.prob-card .sim-controls {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 9px;
+}
+.prob-card .sim-controls label {
+  min-width: 0;
+  font-size: 8px;
+  line-height: 1.4;
+}
+.prob-card .sim-controls input {
+  min-width: 0;
+  font-size: 10px;
+}
+.prob-card .formula {
+  text-align: left;
+  min-height: 66px;
+  font: 600 10px/1.65 "DM Sans";
+  color: #526fba;
+  overflow-wrap: anywhere;
+}
+.variant-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+  margin-top: 10px;
+}
+.variant-box {
+  background: #f8faff;
+  border: 1px solid #edf1fb;
+  border-radius: 8px;
+  padding: 10px;
+  min-width: 0;
+}
+.variant-box b {
+  font: 700 9px Manrope;
+  color: #43536a;
+}
+.variant-box p {
+  font-size: 9px;
+  line-height: 1.5;
+  color: #7d8ba3;
+  margin: 6px 0 0;
+  overflow-wrap: anywhere;
+}
+.prob-table {
+  margin-top: 12px;
+  overflow-x: auto;
+}
+.prob-table table {
+  min-width: 420px;
+}
+.prob-table th,
+.prob-table td {
+  padding: 10px 9px;
+}
+.prob-table td {
+  font-size: 9px;
+}
+.prob-card .query-code {
+  min-height: 76px;
+}
+.prob-card .query-code p {
+  overflow-wrap: anywhere;
+}
+.prob-card .toolbar {
+  justify-content: flex-start;
+}
+.prob-card .toolbar button {
+  flex: 0 0 auto;
+}
+.prob-card .footnote {
+  min-height: 44px;
+}
+.prob-card sup {
+  font-size: 7px;
+}
+.prob-card input[type="number"],
+.prob-card input[type="text"] {
+  color: #34445b;
+}
+.prob-card input:focus {
+  outline: 2px solid #dce6ff;
+  border-color: #9cb2f5;
+}
+.prob-card .formula strong {
+  color: #34445b;
+}
 @media (max-width: 1100px) {
   .sidebar {
     width: 210px;
@@ -1208,6 +1331,14 @@ footer span {
   }
   .stats-grid {
     grid-template-columns: repeat(2, 1fr);
+  }
+}
+@media (max-width: 900px) {
+  .prob-grid {
+    grid-template-columns: 1fr;
+  }
+  .prob-card .footnote {
+    min-height: 0;
   }
 }
 @media (max-width: 760px) {
@@ -1310,6 +1441,15 @@ footer span {
   .metric b {
     font-size: 16px;
   }
+  .prob-card .sim-controls {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .variant-grid {
+    grid-template-columns: 1fr;
+  }
+  .prob-table table {
+    min-width: 440px;
+  }
 }
 @media (max-width: 420px) {
   .model-grid {
@@ -1330,83 +1470,10 @@ footer span {
   .search-input {
     width: 230px;
   }
-}
-
-/* Algorithm comparison additions */
-.mini-heading {
-  font: 700 12px Manrope;
-  color: #34445a;
-  margin: 2px 0 7px;
-}
-#algorithm-comparison-body td,
-#layout-comparison-body td {
-  vertical-align: top;
-  line-height: 1.55;
-}
-#algorithm-comparison-body td:first-child {
-  min-width: 150px;
-}
-#layout-comparison-body td:last-child {
-  min-width: 190px;
-  color: #78869a;
-  font-size: 9px;
-}
-.activity-panel .table-panel {
-  overflow-x: auto;
-}
-.activity-panel .table-panel table {
-  min-width: 680px;
-}
-#buffer-result,
-#fingerprint-result {
-  font-size: 11px;
-  line-height: 1.6;
-  white-space: normal;
-  margin-top: 10px;
-}
-#engineering-metrics {
-  padding: 0 15px 8px;
-}
-@media (max-width: 760px) {
-  #layout-comparison-body td:last-child {
-    min-width: 160px;
+  .prob-card .sim-controls {
+    grid-template-columns: 1fr;
   }
-}
-
-/* Module 02 advanced-structure additions; retain the existing dashboard visual pattern */
-#page-advanced .sim-controls {
-  flex-wrap: wrap;
-}
-#page-advanced .sim-controls label {
-  min-width: 90px;
-}
-#page-advanced input,
-#page-advanced select {
-  width: 100%;
-  box-sizing: border-box;
-  border: 1px solid #eaedf3;
-  border-radius: 7px;
-  padding: 9px;
-  background: #fff;
-  color: #33445a;
-  font: inherit;
-}
-#page-advanced textarea {
-  width: 100%;
-  min-height: 100px;
-  box-sizing: border-box;
-  border: 1px solid #eaedf3;
-  border-radius: 8px;
-  padding: 12px;
-  font: inherit;
-}
-#page-advanced .toolbar {
-  display: flex;
-  gap: 8px;
-  flex-wrap: wrap;
-  margin: 12px 0;
-}
-#page-advanced .formula {
-  white-space: normal;
-  line-height: 1.6;
+  .toolbar button {
+    width: 100%;
+  }
 }

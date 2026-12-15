@@ -46,12 +46,13 @@
           <button class="nav-link" data-page="advanced">
             <span>⌘</span> Advanced structures <em>NEW</em>
           </button>
+          <button class="nav-link" data-page="probabilistic">
+            <span>◉</span> Probabilistic lab <em>L13–L16</em>
+          </button>
         </nav>
         <div class="sidebar-bottom">
           <div class="course-card">
             <div class="course-icon">✦</div>
-            <b>Module 02</b><span>Advanced Data Structures</span
-            ><small>CO2 · Range, versions, text & trees</small>
           </div>
           <div class="profile">
             <div class="avatar">ST</div>
@@ -66,7 +67,7 @@
       <main class="main">
         <header class="topbar">
           <div>
-            <div class="eyebrow">PROJECT WORKSPACE / MODULE 02</div>
+            <div class="eyebrow">PROJECT WORKSPACE / MODULE 03</div>
             <h1 id="page-title">Overview</h1>
           </div>
           <div class="top-actions">
@@ -1113,6 +1114,384 @@
             ><span id="advanced-export-status" class="save-status"></span>
           </article>
         </section>
+        <section class="page" id="page-probabilistic">
+          <div class="page-intro">
+            <div>
+              <h2>Probabilistic data structures lab</h2>
+              <p>
+                Sessions L13–L16 · Compact membership, cardinality, frequency
+                and latency summaries with exact-oracle comparisons.
+              </p>
+            </div>
+            <span class="live-pill"><i></i> REPRODUCIBLE EXPERIMENTS</span>
+          </div>
+          <div class="module-note panel">
+            <b>How to use this lab</b>
+            <p>
+              Each experiment includes a fixed fixture, a configurable
+              parameter, an approximate result and an exact comparison. These
+              structures support analytics; they do not replace authoritative
+              catalogue records.
+            </p>
+          </div>
+
+          <div class="prob-grid">
+            <article class="panel prob-card" id="bloom-card">
+              <div class="panel-head">
+                <div>
+                  <h3>L13 · Bloom filter</h3>
+                  <p>
+                    Catalogue membership prefilter · standard, scalable,
+                    counting and cuckoo variants
+                  </p>
+                </div>
+                <span class="step-number">13</span>
+              </div>
+              <div class="query-code">
+                <span class="code-label">PRODUCT ID FIXTURE</span>
+                <p id="bloom-fixture">
+                  SKU-1001, SKU-1002, SKU-1003, SKU-1004, SKU-1005
+                </p>
+              </div>
+              <div class="sim-controls">
+                <label
+                  >Expected items<input
+                    id="bloom-n"
+                    type="number"
+                    min="10"
+                    max="100000"
+                    value="1000"
+                /></label>
+                <label
+                  >Target false-positive %<input
+                    id="bloom-fpr"
+                    type="number"
+                    min="0.1"
+                    max="20"
+                    step="0.1"
+                    value="1"
+                /></label>
+                <label
+                  >Absent test IDs<input
+                    id="bloom-tests"
+                    type="number"
+                    min="100"
+                    max="10000"
+                    step="100"
+                    value="1000"
+                /></label>
+              </div>
+              <div class="toolbar">
+                <button class="secondary-btn" id="run-bloom">
+                  Run Bloom experiment</button
+                ><button class="secondary-btn" id="run-bloom-variants">
+                  Trace variants
+                </button>
+              </div>
+              <div class="formula" id="bloom-result" aria-live="polite">
+                Run the experiment to calculate bit-array size, hash count and
+                observed false positives.
+              </div>
+              <div class="variant-grid">
+                <div class="variant-box">
+                  <b>Scalable Bloom</b>
+                  <p id="scalable-result">Waiting for trace.</p>
+                </div>
+                <div class="variant-box">
+                  <b>Counting Bloom</b>
+                  <p id="counting-result">Waiting for trace.</p>
+                </div>
+                <div class="variant-box">
+                  <b>Cuckoo filter</b>
+                  <p id="cuckoo-result">Waiting for trace.</p>
+                </div>
+              </div>
+              <p class="footnote">
+                A standard Bloom filter can return false positives but has no
+                false negatives when used correctly. Never clear bits to delete
+                one key: shared bits may belong to other keys. Exact ID lookup
+                remains authoritative.
+              </p>
+            </article>
+
+            <article class="panel prob-card" id="hll-card">
+              <div class="panel-head">
+                <div>
+                  <h3>L14 · HyperLogLog</h3>
+                  <p>
+                    Estimate distinct visitors without storing every identity
+                  </p>
+                </div>
+                <span class="step-number">14</span>
+              </div>
+              <div class="query-code">
+                <span class="code-label">VISITOR STREAM FIXTURE</span>
+                <p id="hll-fixture">
+                  visitor-A, visitor-B, visitor-C, visitor-A, visitor-D,
+                  visitor-B, visitor-E
+                </p>
+              </div>
+              <div class="sim-controls">
+                <label
+                  >Register bits (p)<input
+                    id="hll-p"
+                    type="number"
+                    min="4"
+                    max="14"
+                    value="8"
+                /></label>
+                <label
+                  >Hash seed<input id="hll-seed" type="number" value="13"
+                /></label>
+              </div>
+              <div class="toolbar">
+                <button class="secondary-btn" id="run-hll">
+                  Estimate unique visitors</button
+                ><button class="secondary-btn" id="run-hll-seeds">
+                  Run several seeds
+                </button>
+              </div>
+              <div class="formula" id="hll-result" aria-live="polite">
+                Exact set comparison will appear here.
+              </div>
+              <div class="table-panel prob-table">
+                <table>
+                  <thead>
+                    <tr>
+                      <th>SEED</th>
+                      <th>EXACT</th>
+                      <th>ESTIMATE</th>
+                      <th>RELATIVE ERROR</th>
+                      <th>REGISTERS</th>
+                    </tr>
+                  </thead>
+                  <tbody id="hll-seed-body">
+                    <tr>
+                      <td colspan="5" class="empty">No runs yet</td>
+                    </tr>
+                  </tbody>
+                </table>
+              </div>
+              <p class="footnote">
+                Memory is approximately 2<sup>p</sup> registers. Typical
+                relative standard error is about 1.04/√m. Small-cardinality
+                correction is included; merging requires compatible hash and
+                register settings.
+              </p>
+            </article>
+
+            <article class="panel prob-card" id="cms-card">
+              <div class="panel-head">
+                <div>
+                  <h3>L15 · Count-Min Sketch</h3>
+                  <p>
+                    Estimate search-query frequency under nonnegative updates
+                  </p>
+                </div>
+                <span class="step-number">15</span>
+              </div>
+              <div class="query-code">
+                <span class="code-label">SKEWED QUERY STREAM</span>
+                <p id="cms-fixture">
+                  laptop × 30 · phone × 18 · tablet × 8 · camera × 4 ·
+                  rare-query × 1
+                </p>
+              </div>
+              <div class="sim-controls">
+                <label
+                  >Epsilon (ε)<input
+                    id="cms-epsilon"
+                    type="number"
+                    min="0.01"
+                    max="0.5"
+                    step="0.01"
+                    value="0.05"
+                /></label>
+                <label
+                  >Delta (δ)<input
+                    id="cms-delta"
+                    type="number"
+                    min="0.001"
+                    max="0.5"
+                    step="0.001"
+                    value="0.01"
+                /></label>
+                <label
+                  >Query to inspect<input
+                    id="cms-query"
+                    type="text"
+                    value="rare-query"
+                /></label>
+              </div>
+              <div class="toolbar">
+                <button class="secondary-btn" id="run-cms">
+                  Run frequency sketch</button
+                ><button class="secondary-btn" id="run-cms-all">
+                  Compare all queries
+                </button>
+              </div>
+              <div class="formula" id="cms-result" aria-live="polite">
+                Width, depth, additive error and exact count will appear here.
+              </div>
+              <div class="table-panel prob-table">
+                <table>
+                  <thead>
+                    <tr>
+                      <th>QUERY</th>
+                      <th>EXACT</th>
+                      <th>ESTIMATE</th>
+                      <th>OVERCOUNT</th>
+                    </tr>
+                  </thead>
+                  <tbody id="cms-body">
+                    <tr>
+                      <td colspan="4" class="empty">No runs yet</td>
+                    </tr>
+                  </tbody>
+                </table>
+              </div>
+              <p class="footnote">
+                For nonnegative updates, estimates never undercount. With width
+                ≈ e/ε and depth ≈ ln(1/δ), the additive error is bounded by εN
+                with probability at least 1−δ. This point-query sketch does not
+                enumerate heavy hitters.
+              </p>
+            </article>
+
+            <article class="panel prob-card" id="tdigest-card">
+              <div class="panel-head">
+                <div>
+                  <h3>L16 · t-digest</h3>
+                  <p>
+                    Summarise response-time distribution and inspect tail
+                    latency
+                  </p>
+                </div>
+                <span class="step-number">16</span>
+              </div>
+              <div class="query-code">
+                <span class="code-label">LATENCY FIXTURE (MS)</span>
+                <p id="tdigest-fixture">
+                  Simulated request latencies with a long tail; fixture is
+                  generated reproducibly from the seed.
+                </p>
+              </div>
+              <div class="sim-controls">
+                <label
+                  >Compression<input
+                    id="td-compression"
+                    type="number"
+                    min="10"
+                    max="500"
+                    step="10"
+                    value="100"
+                /></label>
+                <label
+                  >Requests<input
+                    id="td-count"
+                    type="number"
+                    min="100"
+                    max="20000"
+                    step="100"
+                    value="2000"
+                /></label>
+                <label
+                  >Seed<input id="td-seed" type="number" value="16"
+                /></label>
+              </div>
+              <div class="toolbar">
+                <button class="secondary-btn" id="run-tdigest">
+                  Run quantile experiment</button
+                ><button class="secondary-btn" id="run-tdigest-settings">
+                  Compare compression
+                </button>
+              </div>
+              <div class="formula" id="tdigest-result" aria-live="polite">
+                p50, p95 and p99 estimates will be compared with exact
+                quantiles.
+              </div>
+              <div class="table-panel prob-table">
+                <table>
+                  <thead>
+                    <tr>
+                      <th>QUANTILE</th>
+                      <th>EXACT MS</th>
+                      <th>ESTIMATED MS</th>
+                      <th>VALUE ERROR</th>
+                    </tr>
+                  </thead>
+                  <tbody id="tdigest-body">
+                    <tr>
+                      <td colspan="4" class="empty">No runs yet</td>
+                    </tr>
+                  </tbody>
+                </table>
+              </div>
+              <p class="footnote">
+                This teaching implementation compresses sorted centroids and
+                illustrates the memory/accuracy trade-off. t-digest has
+                practical tail accuracy, not a universal strict error guarantee.
+                Exact quantiles use the nearest-rank convention.
+              </p>
+            </article>
+          </div>
+
+          <article class="panel acceptance">
+            <div class="panel-head">
+              <div>
+                <h3>L13–L16 · Artifact record</h3>
+                <p>
+                  Record the expected-versus-observed result and your individual
+                  explanation.
+                </p>
+              </div>
+              <span class="muted-label"
+                >L13_T13 · L14_T14 · L15_T15 · L16_T16</span
+              >
+            </div>
+            <div class="checklist" id="prob-checklist">
+              <label
+                ><input type="checkbox" class="prob-check" /> Input fixtures and
+                seeds recorded</label
+              >
+              <label
+                ><input type="checkbox" class="prob-check" /> False-positive
+                rate and Bloom variants explained</label
+              >
+              <label
+                ><input type="checkbox" class="prob-check" /> HLL relative error
+                and memory compared</label
+              >
+              <label
+                ><input type="checkbox" class="prob-check" /> CMS parameters and
+                one-sided error explained</label
+              >
+              <label
+                ><input type="checkbox" class="prob-check" /> p50/p95/p99 and
+                compression compared</label
+              >
+              <label
+                ><input type="checkbox" class="prob-check" /> Individual
+                explanation completed</label
+              >
+            </div>
+            <div class="progress-track"><div id="prob-progress"></div></div>
+            <small id="prob-check-count">0 of 6 completed</small>
+            <label class="textarea-label" for="prob-notes"
+              >INDIVIDUAL EXPLANATION / OBSERVATIONS</label
+            >
+            <textarea
+              id="prob-notes"
+              placeholder="Explain the design choices, observed errors, memory trade-offs, assumptions and why exact lookup remains authoritative..."
+            ></textarea>
+            <div class="toolbar">
+              <button class="primary-btn" id="export-prob">
+                Export L13–L16 evidence JSON</button
+              ><span id="prob-export-status" class="save-status"></span>
+            </div>
+          </article>
+        </section>
+
         <footer>
           MarketLens <span>·</span> Smart Marketplace Search & Real-Time
           Analytics <span>·</span> Algorithm comparison workspace

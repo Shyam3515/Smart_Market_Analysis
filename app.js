@@ -209,6 +209,8 @@ function showPage(name) {
     analytics: "Real-time analytics",
     models: "Computational cost models",
     repro: "Reproducibility",
+    advanced: "Advanced data structures",
+    probabilistic: "Probabilistic data structures · L13–L16",
   };
   $("page-title").textContent = titles[name] || "Overview";
   if (name === "analytics") renderAnalytics();
@@ -945,3 +947,456 @@ $("export-advanced")?.addEventListener("click", () => {
   URL.revokeObjectURL(url);
   $("advanced-export-status").textContent = "Evidence JSON exported.";
 });
+
+/* MODULE 03 · L13–L16 — deterministic, dependency-free teaching experiments */
+(() => {
+  const byId = (id) => document.getElementById(id);
+  const setText = (id, value) => {
+    const el = byId(id);
+    if (el) el.textContent = value;
+  };
+  const fmt = (n, digits = 3) =>
+    Number(n).toLocaleString("en-IN", { maximumFractionDigits: digits });
+  const clamp = (n, lo, hi) => Math.min(hi, Math.max(lo, n));
+  const hash32 = (value, seed = 0) => {
+    let h = (2166136261 ^ seed) >>> 0;
+    for (let i = 0; i < String(value).length; i++) {
+      h ^= String(value).charCodeAt(i);
+      h = Math.imul(h, 16777619) >>> 0;
+    }
+    h ^= h >>> 16;
+    h = Math.imul(h, 0x7feb352d) >>> 0;
+    h ^= h >>> 15;
+    h = Math.imul(h, 0x846ca68b) >>> 0;
+    h ^= h >>> 16;
+    return h >>> 0;
+  };
+  const downloadJSON = (filename, data) => {
+    const blob = new Blob([JSON.stringify(data, null, 2)], {
+      type: "application/json",
+    });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = filename;
+    a.click();
+    URL.revokeObjectURL(url);
+  };
+  const evidence = {
+    artifacts: ["L13_T13", "L14_T14", "L15_T15", "L16_T16"],
+    fixtures: {},
+    results: {},
+    notes: "",
+  };
+
+  // L13 — Standard Bloom filter: double hashing, exact oracle and measured FPR.
+  function bloomExperiment() {
+    const n = clamp(parseInt(byId("bloom-n").value, 10) || 1000, 10, 100000);
+    const target = clamp(
+      (parseFloat(byId("bloom-fpr").value) || 1) / 100,
+      0.001,
+      0.2,
+    );
+    const tests = clamp(
+      parseInt(byId("bloom-tests").value, 10) || 1000,
+      100,
+      10000,
+    );
+    const m = Math.max(
+      8,
+      Math.ceil((-n * Math.log(target)) / Math.log(2) ** 2),
+    );
+    const k = Math.max(1, Math.round((m / n) * Math.log(2)));
+    const bits = new Uint8Array(m);
+    const inserted = Array.from(
+      { length: n },
+      (_, i) => `SKU-${String(i + 1).padStart(6, "0")}`,
+    );
+    const positions = (key) => {
+      const h1 = hash32(key, 17),
+        h2 = hash32(key, 97) | 1;
+      return Array.from(
+        { length: k },
+        (_, i) => (h1 + Math.imul(i, h2)) >>> 0,
+      ).map((x) => x % m);
+    };
+    inserted.forEach((key) => positions(key).forEach((p) => (bits[p] = 1)));
+    const falsePositives = Array.from(
+      { length: tests },
+      (_, i) => `NEW-${String(i + 1).padStart(7, "0")}`,
+    ).filter((key) => positions(key).every((p) => bits[p])).length;
+    const falseNegatives = inserted.filter(
+      (key) => !positions(key).every((p) => bits[p]),
+    ).length;
+    const observed = falsePositives / tests;
+    const expected = (1 - Math.exp((-k * n) / m)) ** k;
+    const result = {
+      n,
+      targetFpr: target,
+      bitCount: m,
+      hashCount: k,
+      memoryBytes: Math.ceil(m / 8),
+      tests,
+      falsePositives,
+      observedFpr: observed,
+      expectedFpr: expected,
+      falseNegatives,
+    };
+    evidence.fixtures.bloom = {
+      inserted: inserted.slice(0, 5),
+      absentPattern: "NEW-0000001 ...",
+      tests,
+      seed: [17, 97],
+    };
+    evidence.results.bloom = result;
+    setText(
+      "bloom-result",
+      `m = ${m.toLocaleString()} bits · k = ${k} hashes · memory ≈ ${fmt(m / 8, 1)} bytes. Expected FPR ${(expected * 100).toFixed(2)}%; observed ${(observed * 100).toFixed(2)}% (${falsePositives}/${tests}). False negatives: ${falseNegatives}. ${falseNegatives === 0 ? "PASS" : "CHECK"}. A “maybe present” result must go to exact lookup.`,
+    );
+    return result;
+  }
+  function traceBloomVariants() {
+    // Scalable: append a larger sub-filter when the current capacity is reached.
+    const capacities = [4, 8, 16];
+    const scalable = [];
+    let inserted = 0;
+    capacities.forEach((capacity, i) => {
+      const count = Math.min(capacity, 20 - inserted);
+      if (count > 0) {
+        inserted += count;
+        scalable.push(`layer ${i + 1}: ${count}/${capacity}`);
+      }
+    });
+    // Counting filter: use counters, so deleting one key decrements its positions only.
+    const counters = new Uint8Array(8);
+    const hashPositions = (key) => [hash32(key, 1) % 8, hash32(key, 2) % 8];
+    ["A", "B"].forEach((key) =>
+      hashPositions(key).forEach((p) => counters[p]++),
+    );
+    hashPositions("A").forEach((p) => counters[p]--);
+    const countingSafe = hashPositions("B").every((p) => counters[p] > 0);
+    // Cuckoo trace: a small two-bucket teaching example with one relocation.
+    const buckets = [["A"], ["B"]];
+    const trace =
+      "insert C → bucket 1 full → relocate A to bucket 2 → place C in bucket 1 → delete B by fingerprint";
+    setText(
+      "scalable-result",
+      `${scalable.join("; ")}. New layers are added as capacity fills; older layers remain queryable.`,
+    );
+    setText(
+      "counting-result",
+      `Insert A and B, then delete A by decrementing its counters. B still tests present: ${countingSafe ? "PASS" : "FAIL"}. Counter overflow must be handled.`,
+    );
+    setText(
+      "cuckoo-result",
+      `${trace}. Fingerprint collisions and relocation limits can cause insertion failure; deletion removes a matching fingerprint.`,
+    );
+    evidence.results.bloomVariants = {
+      scalableLayers: scalable,
+      countingDeletionPreservedB: countingSafe,
+      cuckooTrace: trace,
+      ordinaryBloomDeletion:
+        "unsafe: clearing shared bits can create false negatives",
+    };
+  }
+  byId("run-bloom")?.addEventListener("click", bloomExperiment);
+  byId("run-bloom-variants")?.addEventListener("click", traceBloomVariants);
+
+  // L14 — HyperLogLog with deterministic hashing and linear-counting small-range correction.
+  const visitors = [
+    "visitor-A",
+    "visitor-B",
+    "visitor-C",
+    "visitor-A",
+    "visitor-D",
+    "visitor-B",
+    "visitor-E",
+    "visitor-F",
+    "visitor-G",
+    "visitor-H",
+    "visitor-C",
+    "visitor-I",
+    "visitor-J",
+    "visitor-A",
+  ];
+  function hllEstimate(seed, p) {
+    const m = 2 ** p,
+      regs = new Uint8Array(m);
+    visitors.forEach((value) => {
+      const h = hash32(value, seed);
+      const index = h >>> (32 - p);
+      const remainder = (h << p) >>> 0;
+      const rank = remainder === 0 ? 32 - p + 1 : Math.clz32(remainder) + 1;
+      regs[index] = Math.max(regs[index], rank);
+    });
+    const alpha =
+      m === 16
+        ? 0.673
+        : m === 32
+          ? 0.697
+          : m === 64
+            ? 0.709
+            : 0.7213 / (1 + 1.079 / m);
+    const raw = (alpha * m * m) / regs.reduce((sum, r) => sum + 2 ** -r, 0);
+    const zeros = regs.filter((r) => r === 0).length;
+    const estimate =
+      raw <= 2.5 * m && zeros > 0 ? m * Math.log(m / zeros) : raw;
+    return { estimate, registers: m, memoryBytes: m, regs: Array.from(regs) };
+  }
+  function runHLL() {
+    const p = clamp(parseInt(byId("hll-p").value, 10) || 8, 4, 14),
+      seed = parseInt(byId("hll-seed").value, 10) || 13;
+    const exact = new Set(visitors).size,
+      run = hllEstimate(seed, p),
+      error = Math.abs(run.estimate - exact) / exact;
+    const result = {
+      exact,
+      estimate: run.estimate,
+      relativeError: error,
+      p,
+      registers: run.registers,
+      memoryBytes: run.memoryBytes,
+      seed,
+      theoreticalRse: 1.04 / Math.sqrt(run.registers),
+    };
+    evidence.fixtures.hll = { visitors, uniqueExact: exact };
+    evidence.results.hll = result;
+    setText(
+      "hll-result",
+      `Exact unique visitors: ${exact} · HLL estimate: ${fmt(run.estimate, 2)} · relative error: ${(error * 100).toFixed(2)}% · registers: ${run.registers} · register memory: ${run.memoryBytes} bytes · typical RSE: ${(result.theoreticalRse * 100).toFixed(2)}%.`,
+    );
+    return result;
+  }
+  byId("run-hll")?.addEventListener("click", runHLL);
+  byId("run-hll-seeds")?.addEventListener("click", () => {
+    const p = clamp(parseInt(byId("hll-p").value, 10) || 8, 4, 14),
+      exact = new Set(visitors).size;
+    const rows = [11, 23, 37, 51, 73, 101].map((seed) => {
+      const r = hllEstimate(seed, p);
+      return {
+        seed,
+        exact,
+        estimate: r.estimate,
+        error: Math.abs(r.estimate - exact) / exact,
+        registers: r.registers,
+      };
+    });
+    byId("hll-seed-body").innerHTML = rows
+      .map(
+        (r) =>
+          `<tr><td>${r.seed}</td><td>${r.exact}</td><td>${fmt(r.estimate, 2)}</td><td>${(r.error * 100).toFixed(2)}%</td><td>${r.registers}</td></tr>`,
+      )
+      .join("");
+    evidence.results.hllSeeds = rows;
+  });
+
+  // L15 — Count-Min Sketch; width/depth derive from epsilon and delta.
+  const queryStream = [
+    ...Array(30).fill("laptop"),
+    ...Array(18).fill("phone"),
+    ...Array(8).fill("tablet"),
+    ...Array(4).fill("camera"),
+    "rare-query",
+  ];
+  function cmsRun(query) {
+    const epsilon = clamp(
+        parseFloat(byId("cms-epsilon").value) || 0.05,
+        0.01,
+        0.5,
+      ),
+      delta = clamp(parseFloat(byId("cms-delta").value) || 0.01, 0.001, 0.5);
+    const width = Math.ceil(Math.E / epsilon),
+      depth = Math.ceil(Math.log(1 / delta)),
+      table = Array.from({ length: depth }, () => new Uint32Array(width));
+    queryStream.forEach((item) => {
+      for (let row = 0; row < depth; row++)
+        table[row][hash32(item, row + 100) % width]++;
+    });
+    const estimate = Math.min(
+      ...table.map((row, i) => row[hash32(query, i + 100) % width]),
+    );
+    const exact = queryStream.filter((x) => x === query).length,
+      total = queryStream.length;
+    return {
+      query,
+      exact,
+      estimate,
+      overcount: estimate - exact,
+      epsilon,
+      delta,
+      width,
+      depth,
+      additiveError: epsilon * total,
+      probability: 1 - delta,
+      memoryCounters: width * depth,
+    };
+  }
+  function renderCMS(queries) {
+    const rows = queries.map(cmsRun);
+    byId("cms-body").innerHTML = rows
+      .map(
+        (r) =>
+          `<tr><td>${esc(r.query)}</td><td>${r.exact}</td><td>${r.estimate}</td><td>${r.overcount}</td></tr>`,
+      )
+      .join("");
+    const r = rows[0];
+    setText(
+      "cms-result",
+      `width = ceil(e/ε) = ${r.width} · depth = ceil(ln(1/δ)) = ${r.depth} · total updates N = ${queryStream.length} · additive error εN = ${fmt(r.additiveError, 2)} · guarantee ≥ ${(r.probability * 100).toFixed(1)}% (for any fixed queried item, under nonnegative updates). Counters: ${r.memoryCounters}.`,
+    );
+    evidence.fixtures.cms = {
+      streamCounts: {
+        laptop: 30,
+        phone: 18,
+        tablet: 8,
+        camera: 4,
+        "rare-query": 1,
+      },
+      total: queryStream.length,
+    };
+    evidence.results.cms = {
+      parameters: {
+        epsilon: r.epsilon,
+        delta: r.delta,
+        width: r.width,
+        depth: r.depth,
+      },
+      rows,
+    };
+  }
+  byId("run-cms")?.addEventListener("click", () =>
+    renderCMS([byId("cms-query").value.trim() || "rare-query"]),
+  );
+  byId("run-cms-all")?.addEventListener("click", () =>
+    renderCMS(["laptop", "phone", "tablet", "camera", "rare-query"]),
+  );
+
+  // L16 — compact centroid digest. Explicitly a teaching approximation, not a production t-digest package.
+  function seededRandom(seed) {
+    let x = seed >>> 0;
+    return () => {
+      x = (Math.imul(1664525, x) + 1013904223) >>> 0;
+      return x / 4294967296;
+    };
+  }
+  function latencyFixture(count, seed) {
+    const rand = seededRandom(seed);
+    return Array.from({ length: count }, () => {
+      const u = Math.max(1e-9, rand());
+      const base = 35 + -Math.log(u) * 18;
+      return Math.round(rand() < 0.025 ? base + 300 + rand() * 900 : base);
+    });
+  }
+  const exactQuantile = (sorted, q) =>
+    sorted[Math.max(0, Math.ceil(q * sorted.length) - 1)];
+  function digestQuantile(values, compression, q) {
+    const sorted = values.slice().sort((a, b) => a - b),
+      target = Math.max(10, compression * 10),
+      centroids = [];
+    const chunk = Math.max(1, Math.ceil(sorted.length / target));
+    for (let i = 0; i < sorted.length; i += chunk) {
+      const part = sorted.slice(i, i + chunk);
+      centroids.push({
+        mean: part.reduce((a, b) => a + b, 0) / part.length,
+        weight: part.length,
+      });
+    }
+    const rank = q * (sorted.length - 1);
+    let cumulative = 0;
+    for (let i = 0; i < centroids.length; i++) {
+      const c = centroids[i];
+      if (rank < cumulative + c.weight) return c.mean;
+      cumulative += c.weight;
+    }
+    return centroids[centroids.length - 1]?.mean || 0;
+  }
+  function runTDigest(compressionOverride) {
+    const compression = clamp(
+      compressionOverride || parseInt(byId("td-compression").value, 10) || 100,
+      10,
+      500,
+    );
+    const count = clamp(
+        parseInt(byId("td-count").value, 10) || 2000,
+        100,
+        20000,
+      ),
+      seed = parseInt(byId("td-seed").value, 10) || 16;
+    const values = latencyFixture(count, seed),
+      sorted = values.slice().sort((a, b) => a - b);
+    const rows = [0.5, 0.95, 0.99].map((q) => {
+      const exact = exactQuantile(sorted, q),
+        estimated = digestQuantile(values, compression, q);
+      return {
+        quantile: `p${q * 100}`,
+        exact,
+        estimated,
+        valueError: Math.abs(estimated - exact),
+      };
+    });
+    byId("tdigest-body").innerHTML = rows
+      .map(
+        (r) =>
+          `<tr><td>${r.quantile}</td><td>${fmt(r.exact, 1)}</td><td>${fmt(r.estimated, 1)}</td><td>${fmt(r.valueError, 1)} ms</td></tr>`,
+      )
+      .join("");
+    setText(
+      "tdigest-result",
+      `${count.toLocaleString()} requests · compression ${compression} · approximate centroid count ${Math.min(count, Math.max(10, compression * 10))} · approximate centroid memory ${Math.min(count, Math.max(10, compression * 10)) * 16} bytes (illustrative). Exact quantiles use nearest-rank. Compare value error; no universal strict t-digest error bound is claimed.`,
+    );
+    evidence.fixtures.tdigest = {
+      count,
+      seed,
+      generation: "exponential-like baseline with 2.5% long-tail requests",
+    };
+    evidence.results.tdigest = {
+      compression,
+      rows,
+      approximateCentroids: Math.min(count, Math.max(10, compression * 10)),
+    };
+    return evidence.results.tdigest;
+  }
+  byId("run-tdigest")?.addEventListener("click", () => runTDigest());
+  byId("run-tdigest-settings")?.addEventListener("click", () => {
+    const rows = [20, 50, 100, 200, 400].map((c) => {
+      const r = runTDigest(c);
+      return {
+        compression: c,
+        p50Error: r.rows[0].valueError,
+        p95Error: r.rows[1].valueError,
+        p99Error: r.rows[2].valueError,
+        centroids: r.approximateCentroids,
+      };
+    });
+    setText(
+      "tdigest-result",
+      "Compression comparison (same fixture and seed): " +
+        rows
+          .map(
+            (r) =>
+              `${r.compression}: p95 error ${fmt(r.p95Error, 1)} ms / ${r.centroids} centroids`,
+          )
+          .join(" · "),
+    );
+    evidence.results.tdigestCompression = rows;
+  });
+
+  // Artifact checklist and export.
+  document.querySelectorAll(".prob-check").forEach((box) =>
+    box.addEventListener("change", () => {
+      const checks = [...document.querySelectorAll(".prob-check")],
+        done = checks.filter((x) => x.checked).length;
+      byId("prob-progress").style.width = `${(done / checks.length) * 100}%`;
+      setText("prob-check-count", `${done} of ${checks.length} completed`);
+    }),
+  );
+  byId("export-prob")?.addEventListener("click", () => {
+    evidence.notes = byId("prob-notes").value;
+    evidence.checklist = [...document.querySelectorAll(".prob-check")].map(
+      (x, i) => ({ item: i + 1, completed: x.checked }),
+    );
+    evidence.exportedAt = new Date().toISOString();
+    downloadJSON("L13_L16_probabilistic_structures_evidence.json", evidence);
+    setText("prob-export-status", "Evidence JSON exported.");
+  });
+})();
